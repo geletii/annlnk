@@ -3,7 +3,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import React from "react";
 import { render } from "ink-testing-library";
-import { Box, Text } from "ink";
+import { Box } from "ink";
 import { StoreContext, type Store } from "../src/ui/store.js";
 import { Logo } from "../src/ui/components/Logo.js";
 import { Rule } from "../src/ui/components/Rule.js";
@@ -12,7 +12,7 @@ import { Sidebar, RAIL_WIDTH } from "../src/ui/components/Sidebar.js";
 import { SearchBox } from "../src/ui/components/SearchBox.js";
 import { Results } from "../src/ui/components/Results.js";
 import { Downloads } from "../src/ui/components/Downloads.js";
-import { COLOR } from "../src/ui/theme.js";
+import { Splash } from "../src/ui/views/Splash.js";
 import { ansiToSvg, type AnsiToSvgOptions } from "./ansi-to-svg.js";
 import type { Config } from "../src/config/config.js";
 import type { DownloadQueue } from "../src/download/queue.js";
@@ -184,20 +184,8 @@ function save(
 save(
   "splash",
   makeStore({ query: "" }),
-  <Box
-    flexDirection="column"
-    height={18}
-    justifyContent="center"
-    alignItems="center"
-    width={COLS}
-    paddingX={1}
-  >
-    <Logo compact />
-    <Text color={COLOR.muted}>anna&apos;s archive · libgen</Text>
-    <Box marginY={1}>
-      <SearchBox value="" width={52} terminalCols={COLS} placeholder="Search for a book…" />
-    </Box>
-    <Text color={COLOR.muted}>enter search · ^c quit</Text>
+  <Box flexDirection="column" paddingX={1} height={23} width={COLS}>
+    <Splash query="" width={COLS} height={24} />
   </Box>,
 );
 
