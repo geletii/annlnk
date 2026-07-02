@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="832" height="386" viewBox="0 0 832 386" role="img">
+  <rect width="100%" height="100%" rx="14" fill="#0a0810"/>
+  <rect x="0.5" y="0.5" width="831" height="385" rx="14" fill="none" stroke="#2d2b31" stroke-width="1"/>
+  <text x="416" y="23" text-anchor="middle" font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace' font-size="13" fill="#8a8a8a">annlnk</text>
+  <text x="416" y="140" text-anchor="middle" font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace' font-size="72" font-weight="700" fill="#ff00aa">annlnk</text>
+  <text x="416" y="180" text-anchor="middle" font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace' font-size="16" fill="#00d4ff">Books in your terminal</text>
+  <text x="416" y="240" text-anchor="middle" font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace' font-size="14" fill="#8a8a8a">npx annlnk</text>
+  <rect x="96" y="280" width="640" height="36" rx="4" fill="#14111c" stroke="#ff00aa" stroke-width="1"/>
+  <text x="112" y="303" font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace' font-size="14" fill="#666">search</text>
+  <text x="180" y="303" font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace' font-size="14" fill="#ddd8ea">Search Anna&apos;s Archive and LibGen...</text>
+  <text x="416" y="350" text-anchor="middle" font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace' font-size="12" fill="#555">type to search | arrows move | enter download | Tab downloads | ^c quit | ? help</text>
+</svg>
