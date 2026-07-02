@@ -20,6 +20,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "previews": "tsx scripts/render-previews.tsx",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

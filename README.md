@@ -104,6 +104,12 @@ To run or work on annlnk locally:
 
 Before opening a PR, skim [CONTRIBUTING.md](CONTRIBUTING.md); it lays out the bar for changes.
 
+After UI changes, regenerate README screenshots:
+
+```sh
+npm run previews
+```
+
 ## Privacy
 
 Your files stay on your disk. annlnk talks directly to Anna's Archive and LibGen — nothing routes through a central server. Search queries and download URLs go straight from your machine to those sources.

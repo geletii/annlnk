@@ -54,6 +54,8 @@ Non-trivial logic gets a vitest test. Pure functions are easy — see `src/util/
 
 annlnk shows one contextual footer plus a `?` cheatsheet, never a wall of commands. When you add a key, update both `HELP_LINES` and `footerHints` in `src/ui/keymap.ts`.
 
+If you add a `Store` field, update `makeStore` in `scripts/render-previews-impl.tsx` too, or `npm run previews` breaks.
+
 ### Respect the calm theme
 
 annlnk is cyan and magenta and quiet. There is exactly one gradient, the wordmark sheen. Everything else is solid color. Please don't add a second gradient.
