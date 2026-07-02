@@ -6,7 +6,7 @@ Finding a book these days is a scavenger hunt. Anna's Archive moves mirrors ever
 
 **annlnk** is a book finder that lives in your terminal, with zero setup and nothing to configure. One search checks Anna's Archive and LibGen at once, and whatever you pick downloads straight to your computer. The files are yours, saved to your downloads folder.
 
-> Inspired by [baairon's torlink](https://github.com/baairon/torlink) — the same terminal-first idea, applied to books.
+> Mostly copied [baairon's torlink](https://github.com/baairon/torlink) — the same terminal-first idea, applied to books.
 
 ## Get started
 
@@ -69,8 +69,6 @@ export ANNAS_SECRET_KEY=your_key_here
 npx annlnk
 ```
 
-Get a key by [donating to Anna's Archive](https://annas-archive.gl/donate).
-
 ## Environment variables
 
 | Variable | Description |
@@ -118,7 +116,7 @@ This tool is for educational and personal use. Respect copyright laws in your ju
 
 MIT
 
-## Star History
+<!--## Star History
 
 <a href="https://www.star-history.com/?repos=geletii%2Fannlnk&type=date&legend=top-left">
  <picture>
@@ -126,4 +124,4 @@ MIT
    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=geletii/annlnk&type=date&legend=top-left" />
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=geletii/annlnk&type=date&legend=top-left" />
  </picture>
-</a>
+</a>-->
