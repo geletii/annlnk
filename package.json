@@ -4,7 +4,7 @@
   "description": "A sleek, zero-setup book finder and downloader that lives right in your terminal.",
   "type": "module",
   "bin": {
-    "annlnk": "./dist/cli.cjs"
+    "annlnk": "dist/cli.cjs"
   },
   "files": [
     "dist",
