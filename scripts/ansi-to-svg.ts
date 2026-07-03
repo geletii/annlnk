@@ -195,8 +195,8 @@ export function ansiToSvg(frame: string, opts: AnsiToSvgOptions): string {
       const x = PAD + col * CHAR_W;
       const w = n * CHAR_W;
       const fg = st.fg ?? FG_DEFAULT;
-      if (/^[│┃]+$/.test(text)) {
-        const barW = text[0] === "┃" ? 2.8 : 1.4;
+      if (/^[│┃┌┐└┘├┤┬┴┼─━═╔╗╚╝╠╣╦╩╬║]+$/.test(text)) {
+        const barW = text[0] === "┃" || text[0] === "║" ? 2.8 : text[0] === "─" || text[0] === "━" || text[0] === "═" ? 8.5 : 1.4;
         for (let k = 0; k < n; k++) {
           const cx = PAD + (col + k) * CHAR_W + (CHAR_W - barW) / 2;
           out.push(
@@ -205,7 +205,7 @@ export function ansiToSvg(frame: string, opts: AnsiToSvgOptions): string {
         }
         continue;
       }
-      if (/^[█▀▄▌▐░]+$/.test(text)) {
+      if (/^[█▀▄▌▐░╗╔╣╚╝═║╦╩╬╠╣╧╤╥╫╪┼┴┬├┤┌┐└┘─━]+$/.test(text)) {
         const top = baseline - FONT_SIZE;
         const half = LINE_H / 2;
         const dim = st.dim ? ` fill-opacity="${DIM_OPACITY}"` : "";

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="preview/splash.svg" alt="annlnk — books straight from your terminal" style="max-width: 832px; width: 100%; height: auto;">
+  <img src="preview/splash.svg?v=2" alt="annlnk — books straight from your terminal" style="max-width: 832px; width: 100%; height: auto;">
 </p>
 
 Finding a book these days is a scavenger hunt. Anna's Archive moves mirrors every few weeks. LibGen throws up captchas. Half the download buttons are dead links dressed as PDFs.
@@ -25,7 +25,7 @@ That's the only thing you'll type. annlnk opens straight to a search bar: type w
 Type what you're looking for and press Enter. Results stream in from every source as they answer, tagged with `[AA]` for Anna's Archive or `[LG]` for LibGen. Arrow to what you want and press Enter to download.
 
 <p align="center">
-  <img src="preview/search.svg" alt="annlnk search view: merged results from Anna's Archive and LibGen" style="max-width: 832px; width: 100%; height: auto;">
+  <img src="preview/search.svg?v=2" alt="annlnk search view: merged results from Anna's Archive and LibGen" style="max-width: 832px; width: 100%; height: auto;">
 </p>
 
 | Key | Action |
@@ -41,7 +41,7 @@ Type what you're looking for and press Enter. Results stream in from every sourc
 Active downloads sit up top with their progress, speed, and time left; when one finishes it drops into Recently downloaded just below, so the list stays tidy. Downloads run in the background while you keep searching, so you can queue up as many as you want.
 
 <p align="center">
-  <img src="preview/downloads.svg" alt="annlnk downloads view: active progress and recently finished books" style="max-width: 832px; width: 100%; height: auto;">
+  <img src="preview/downloads.svg?v=2" alt="annlnk downloads view: active progress and recently finished books" style="max-width: 832px; width: 100%; height: auto;">
 </p>
 
 Files save to `~/Downloads/books` on Mac/Linux and `%USERPROFILE%\Downloads\books` on Windows. Config and cache live in the OS app-data folder via `env-paths`.

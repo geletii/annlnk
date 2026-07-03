@@ -184,8 +184,8 @@ function save(
 save(
   "splash",
   makeStore({ query: "" }),
-  <Box flexDirection="column" paddingX={1} height={23} width={COLS}>
-    <Splash query="" width={COLS} height={24} />
+  <Box flexDirection="column" paddingX={1} height={24} width={COLS}>
+    <Splash query="" width={COLS} height={26} />
   </Box>,
 );
 

@@ -45,9 +45,9 @@ export function SearchBox({
   const shown = raw.length > maxText ? raw.slice(0, maxText) : raw;
 
   return (
-    <Box flexDirection="column" width={boxW}>
+    <Box flexDirection="column" width={boxW} flexShrink={0} height={3}>
       <Text color={COLOR.border}>{top}</Text>
-      <Box width={boxW} flexDirection="row">
+      <Box width={boxW} flexDirection="row" flexShrink={0} height={1}>
         <Text color={COLOR.border}>│ </Text>
         <Box flexGrow={1} minWidth={0} flexDirection="row">
           <Text color={COLOR.accent}>{prompt}</Text>

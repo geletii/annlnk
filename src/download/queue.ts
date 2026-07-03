@@ -2,21 +2,26 @@ import { EventEmitter } from "node:events";
 import { mkdir } from "node:fs/promises";
 import type { BookResult } from "../sources/types.js";
 import type { Config } from "../config/config.js";
-import { resolveDownloadUrl } from "../resolve/chain.js";
+import { resolveDownloadUrl, type ResolveResult } from "../resolve/chain.js";
 import { buildDestPath, clearDownloadArtifacts, downloadFile } from "./engine.js";
 import { saveQueue, saveQueueSync, saveHistory, saveHistorySync, loadHistory } from "./persist.js";
 import type { HistoryItem, QueueItem } from "./types.js";
 
 const HISTORY_MAX = 200;
 const POLL_MS = 400;
+/** How many links to resolve in parallel. Downloads still run one at a time. */
+const RESOLVE_CONCURRENCY = 4;
 
 export class DownloadQueue extends EventEmitter {
   private items = new Map<string, QueueItem>();
   private history: HistoryItem[] = [];
   private config: Config;
   private poll: ReturnType<typeof setInterval> | null = null;
-  private activeJob: string | null = null;
-  private abort: AbortController | null = null;
+  // Multiple links may resolve concurrently; only one file downloads at a time.
+  private resolving = new Set<string>();
+  private resolved = new Map<string, ResolveResult>();
+  private activeDownload: string | null = null;
+  private downloadAbort: AbortController | null = null;
 
   constructor(config: Config) {
     super();
@@ -49,7 +54,7 @@ export class DownloadQueue extends EventEmitter {
       this.items.set(raw.id, raw);
     }
     if ([...this.items.values()].some((i) => i.status === "queued")) {
-      this.pump();
+      this.schedule();
     }
     this.changed();
     void this.persist();
@@ -80,7 +85,7 @@ export class DownloadQueue extends EventEmitter {
       addedAt: Date.now(),
     };
     this.items.set(item.id, item);
-    this.pump();
+    this.schedule();
     this.changed();
     void this.persist();
   }
@@ -88,7 +93,7 @@ export class DownloadQueue extends EventEmitter {
   pause(id: string): void {
     const it = this.items.get(id);
     if (!it || it.status !== "downloading") return;
-    this.abort?.abort();
+    if (this.activeDownload === id) this.downloadAbort?.abort();
     it.status = "paused";
     it.speed = 0;
     it.eta = undefined;
@@ -100,7 +105,7 @@ export class DownloadQueue extends EventEmitter {
     const it = this.items.get(id);
     if (!it || it.status !== "paused") return;
     it.status = "queued";
-    this.pump();
+    this.schedule();
     this.changed();
     void this.persist();
   }
@@ -108,7 +113,8 @@ export class DownloadQueue extends EventEmitter {
   cancel(id: string): void {
     const it = this.items.get(id);
     if (!it) return;
-    if (this.activeJob === id) this.abort?.abort();
+    if (this.activeDownload === id) this.downloadAbort?.abort();
+    this.resolved.delete(id);
     this.items.delete(id);
     this.changed();
     void this.persist();
@@ -119,35 +125,53 @@ export class DownloadQueue extends EventEmitter {
     if (!it || it.status !== "failed") return;
     const dest = buildDestPath(it.dir, it.title, it.author, it.format);
     void clearDownloadArtifacts(dest);
+    this.resolved.delete(id);
     it.status = "queued";
     it.error = undefined;
     it.progress = 0;
-    this.pump();
+    this.schedule();
     this.changed();
     void this.persist();
   }
 
-  private pump(): void {
-    if (this.activeJob) return;
-    const next = [...this.items.values()].find((i) => i.status === "queued");
-    if (!next) {
-      this.stopPoll();
-      return;
+  /**
+   * Drive the queue: keep several link resolutions in flight at once, but only
+   * ever run a single file download so bandwidth and progress stay clean.
+   */
+  private schedule(): void {
+    if (!this.activeDownload) {
+      const ready = [...this.items.values()]
+        .filter((i) => i.status === "queued" && this.resolved.has(i.id))
+        .sort((a, b) => a.addedAt - b.addedAt)[0];
+      if (ready) void this.runDownload(ready);
     }
-    void this.runJob(next);
+
+    while (this.resolving.size < RESOLVE_CONCURRENCY) {
+      const next = [...this.items.values()]
+        .filter(
+          (i) =>
+            i.status === "queued" &&
+            !this.resolved.has(i.id) &&
+            !this.resolving.has(i.id),
+        )
+        .sort((a, b) => a.addedAt - b.addedAt)[0];
+      if (!next) break;
+      void this.runResolve(next);
+    }
+
+    if (!this.activeDownload && this.resolving.size === 0 && this.resolved.size === 0) {
+      this.stopPoll();
+    }
   }
 
-  private async runJob(item: QueueItem): Promise<void> {
-    this.activeJob = item.id;
-    this.abort = new AbortController();
+  private async runResolve(item: QueueItem): Promise<void> {
+    this.resolving.add(item.id);
+    item.status = "resolving";
     this.ensurePoll();
+    this.changed();
 
     try {
-      item.status = "resolving";
-      this.changed();
-
       await mkdir(item.dir, { recursive: true });
-
       const resolved = await resolveDownloadUrl({
         config: this.config,
         book: {
@@ -161,7 +185,45 @@ export class DownloadQueue extends EventEmitter {
           detailUrl: item.detailUrl,
         },
       });
-      item.resolveMethod = resolved.method;
+      const current = this.items.get(item.id);
+      if (!current) return; // cancelled while resolving
+      current.resolveMethod = resolved.method;
+      current.status = "queued"; // resolved, now waiting for the download slot
+      this.resolved.set(current.id, resolved);
+    } catch (err) {
+      const current = this.items.get(item.id);
+      if (current) {
+        for (const [id, it] of this.items) {
+          if (it.status === "failed" && id !== current.id) this.items.delete(id);
+        }
+        current.status = "failed";
+        current.error = err instanceof Error ? err.message : String(err);
+        current.speed = 0;
+        current.progress = 0;
+      }
+    } finally {
+      this.resolving.delete(item.id);
+      this.changed();
+      void this.persist();
+      this.schedule();
+    }
+  }
+
+  private async runDownload(item: QueueItem): Promise<void> {
+    this.activeDownload = item.id;
+    const resolved = this.resolved.get(item.id);
+    this.resolved.delete(item.id);
+    if (!resolved) {
+      this.activeDownload = null;
+      this.schedule();
+      return;
+    }
+
+    const abort = new AbortController();
+    this.downloadAbort = abort;
+    this.ensurePoll();
+
+    try {
       const dest = buildDestPath(item.dir, item.title, item.author, item.format);
 
       item.status = "downloading";
@@ -180,7 +242,7 @@ export class DownloadQueue extends EventEmitter {
           }
           this.changed();
         },
-        this.abort.signal,
+        abort.signal,
         {
           referer: resolved.referer,
           format: item.format,
@@ -199,7 +261,7 @@ export class DownloadQueue extends EventEmitter {
       this.items.delete(item.id);
       this.emit("completed", item.title);
     } catch (err) {
-      if (this.abort?.signal.aborted) {
+      if (abort.signal.aborted) {
         const it = this.items.get(item.id);
         if (it && it.status !== "paused") {
           it.status = "paused";
@@ -216,11 +278,13 @@ export class DownloadQueue extends EventEmitter {
         await clearDownloadArtifacts(dest);
       }
     } finally {
-      this.activeJob = null;
-      this.abort = null;
+      if (this.activeDownload === item.id) {
+        this.activeDownload = null;
+        this.downloadAbort = null;
+      }
       this.changed();
       void this.persist();
-      this.pump();
+      this.schedule();
     }
   }
 
@@ -272,7 +336,7 @@ export class DownloadQueue extends EventEmitter {
   }
 
   suspend(): void {
-    this.abort?.abort();
+    this.downloadAbort?.abort();
     this.persistSync();
     this.stopPoll();
   }

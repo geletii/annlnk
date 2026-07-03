@@ -71,13 +71,15 @@ export async function verifyDownloadUrl(
   url: string,
   referer: string,
   timeoutMs = DEFAULT_VERIFY_TIMEOUT_MS,
+  extraHeaders: Record<string, string> = {},
 ): Promise<string | null> {
-  const headers = { "User-Agent": UA, Referer: referer };
+  const headers = { "User-Agent": UA, Referer: referer, ...extraHeaders };
 
   const rejectHtmlStub = (contentType: string, contentLength: number): boolean => {
-    if (contentType.includes("text/html") && contentLength > 0 && contentLength < 512_000) {
-      return true;
-    }
+    // A real book file is never served as HTML. Some partner/landing pages (e.g.
+    // randombook.org/book/<md5>) return text/html with no content-length, which
+    // previously slipped through and produced garbage "successful" downloads.
+    if (contentType.includes("text/html")) return true;
     if (contentLength > 0 && contentLength < 32_768) return true;
     return false;
   };

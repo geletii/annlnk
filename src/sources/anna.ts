@@ -50,8 +50,10 @@ function parseAnnaResults(html: string, host: string): BookResult[] {
     const extMatch = text.match(/\b(pdf|epub|mobi|azw3|djvu|cbz|cbr)\b/i);
     const format = extMatch ? extMatch[1].toLowerCase() : "unknown";
 
-    const sizeMatch = text.match(/([\d.]+\s*(?:B|KB|MB|GB))/i);
-    const sizeBytes = sizeMatch ? parseSize(sizeMatch[1]) : 0;
+    // Require KB/MB/GB/TB and a non-word lookbehind so we don't match byte-like
+    // fragments inside the md5/filename (e.g. "…1f36bf…" → "36b").
+    const sizeMatch = text.match(/(?<![\w.])(\d+(?:\.\d+)?)\s*(TB|GB|MB|KB)\b/i);
+    const sizeBytes = sizeMatch ? parseSize(`${sizeMatch[1]}${sizeMatch[2]}`) : 0;
 
     const langMatch = text.match(/Language:\s*(\w+)/i);
 

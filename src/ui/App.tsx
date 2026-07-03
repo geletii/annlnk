@@ -134,7 +134,6 @@ export function App({
       queue.add(book, config.downloadDir);
       setDownloadFocus(0);
       setNotice(`${ICON.dl} ${truncate(cleanText(book.title), 40)}`);
-      setSection("downloads");
     },
     [config, queue],
   );
@@ -162,9 +161,15 @@ export function App({
   const rows = size.rows;
   const cols = size.cols;
   const showFooter = rows >= 12;
-  const headerRows = 3; // compact logo + rule + search box
-  const bodyH = Math.max(8, rows - headerRows - (showFooter ? 2 : 1));
-  const listRows = Math.max(6, bodyH - 3);
+  const noticeRows = notice ? 1 : 0;
+  const footerRows = showFooter ? 1 : 0;
+  // The outer container is (rows - 1) tall (see height={rows - 1} below).
+  // Fixed chrome above the body: logo (1) + optional notice + rule (1).
+  const bodyH = Math.max(6, rows - 1 - 2 - noticeRows - footerRows);
+  // Inside the body the search view stacks: the 3-line search box, the 1-line
+  // hint, and the results list (plus a scroll-indicator line). The box itself
+  // has a fixed height and never shrinks, so the input is always visible.
+  const listRows = Math.max(4, bodyH - 3 - 1 - 1);
   const contentWidth = Math.max(40, cols - RAIL_WIDTH - 2);
   const ruleWidth = Math.max(10, cols - 2);
   void tick;
@@ -355,13 +360,19 @@ export function App({
           <Box flexDirection="column" width={contentWidth} marginLeft={1}>
             {section === "search" ? (
               <>
-                <SearchBox
-                  value={query}
-                  width={contentWidth}
-                  terminalCols={cols}
-                  searching={searching}
-                  focused={editingQuery}
-                />
+                <Box flexDirection="column" flexShrink={0}>
+                  <SearchBox
+                    value={query}
+                    width={contentWidth}
+                    terminalCols={cols}
+                    searching={searching}
+                    focused={editingQuery}
+                  />
+                  <Text color={COLOR.muted} wrap="truncate-end">
+                    Some links fail — grab a few variants, then{" "}
+                    <Text color={COLOR.accent}>Tab</Text> to Downloads.
+                  </Text>
+                </Box>
                 <Results />
               </>
             ) : (

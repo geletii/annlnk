@@ -1,13 +1,14 @@
 import { Box, Text } from "ink";
 import { COLOR } from "../theme.js";
 
-export const BLOCK_LOGO = `
-   █████╗ ███╗   ██╗███╗   ██╗██╗     ███╗   ██╗██╗  ██╗
-  ██╔══██╗████╗  ██║████╗  ██║██║     ████╗  ██║██║ ██╔╝
-  ███████║██╔██╗ ██║██╔██╗ ██║██║     ██╔██╗ ██║█████╔╝
-  ██╔══██║██║╚██╗██║██║╚██╗██║██║     ██║╚██╗██║██╔═██╗
-  ██║  ██║██║ ╚████║██║ ╚████║███████╗██║ ╚████║██║  ██╗
-  ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝`;
+export const BLOCK_LOGO_LINES = [
+  " █████╗ ███╗   ██╗███╗   ██╗██╗     ███╗   ██╗██╗  ██╗",
+  "██╔══██╗████╗  ██║████╗  ██║██║     ████╗  ██║██║ ██╔╝",
+  "███████║██╔██╗ ██║██╔██╗ ██║██║     ██╔██╗ ██║█████╔╝ ",
+  "██╔══██║██║╚██╗██║██║╚██╗██║██║     ██║╚██╗██║██╔═██╗ ",
+  "██║  ██║██║ ╚████║██║ ╚████║███████╗██║ ╚████║██║  ██╗",
+  "╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝",
+];
 
 export function Logo({ centered = false, compact = false }: { centered?: boolean; compact?: boolean }) {
   if (compact) {
@@ -20,7 +21,15 @@ export function Logo({ centered = false, compact = false }: { centered?: boolean
   }
   return (
     <Box flexDirection="column" alignItems={centered ? "center" : "flex-start"}>
-      <Text color={COLOR.accent}>{BLOCK_LOGO}</Text>
+      {/* Keep the art rows in one left-aligned block so they stay aligned,
+          then center the whole block (not each row) via the parent. */}
+      <Box flexDirection="column" alignItems="flex-start">
+        {BLOCK_LOGO_LINES.map((line, i) => (
+          <Text key={i} color={COLOR.accent}>
+            {line}
+          </Text>
+        ))}
+      </Box>
       <Text color={COLOR.muted}>Books in your terminal · npx annlnk</Text>
     </Box>
   );
