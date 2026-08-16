@@ -13,6 +13,7 @@ export const HELP_LINES = [
   "Search",
   "  Type a query and press Enter",
   "  Results stream from Anna's Archive and LibGen",
+  "  AA / LG ✓✗ under search shows which mirrors answered",
   "",
   "Keys",
   "  ↑/↓     Navigate results or downloads",

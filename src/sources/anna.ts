@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { DEFAULT_ANNA_MIRRORS } from "../mirrors/slum.js";
 import { fetchText, cleanText, parseSize } from "../util/format.js";
+import { emitMirror } from "./health.js";
 import type { BookResult, SearchOptions, SearchSource } from "./types.js";
 
 function annaUrl(host: string, path: string): string {
@@ -100,6 +101,9 @@ export async function searchAnna(
 ): Promise<BookResult[]> {
   const limit = opts.limit ?? 25;
   const errors: string[] = [];
+  let sawValidPage = false;
+
+  emitMirror(opts, { source: "anna", host: "*", state: "checking" });
 
   for (const mirror of annaMirrors(opts)) {
     try {
@@ -119,11 +123,20 @@ export async function searchAnna(
           (r) => !r.language || r.language.toLowerCase().includes(l),
         );
       }
+      if (results.length === 0 && !/\/md5\/|aarecord|js-scroll-hidden/i.test(html)) {
+        throw new Error(`Unexpected search page on ${mirror}`);
+      }
+      sawValidPage = true;
+      emitMirror(opts, { source: "anna", host: mirror, state: "up" });
       if (results.length > 0) return results.slice(0, limit);
     } catch (err) {
-      errors.push(err instanceof Error ? err.message : String(err));
+      let msg = err instanceof Error ? err.message : String(err);
+      if (/HTTP 403/i.test(msg)) msg = `DDoS-Guard challenge on ${mirror}`;
+      emitMirror(opts, { source: "anna", host: mirror, state: "down", error: msg });
+      errors.push(msg);
     }
   }
+  if (sawValidPage) return [];
   throw new Error(errors.at(-1) ?? "All Anna's Archive mirrors failed");
 }
 

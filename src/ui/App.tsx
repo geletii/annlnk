@@ -15,6 +15,7 @@ import { Rule } from "./components/Rule.js";
 import { Footer } from "./components/Footer.js";
 import { HelpOverlay } from "./components/HelpOverlay.js";
 import { Results } from "./components/Results.js";
+import { MirrorHealth } from "./components/MirrorHealth.js";
 import { Downloads } from "./components/Downloads.js";
 import { Splash } from "./views/Splash.js";
 import { useConcurrentSearch } from "./hooks/useConcurrentSearch.js";
@@ -72,7 +73,7 @@ export function App({
   const [tick, setTick] = useState(0);
   const booting = useRef(false);
 
-  const { search, searching, results, reset: resetSearch } =
+  const { search, searching, results, mirrors, reset: resetSearch } =
     useConcurrentSearch(config ?? DEFAULT_CONFIG, preferredFormat, preferredLang);
 
   const bootFrame = useSpinnerFrame(!config || !queue);
@@ -169,7 +170,8 @@ export function App({
   // Inside the body the search view stacks: the 3-line search box, the 1-line
   // hint, and the results list (plus a scroll-indicator line). The box itself
   // has a fixed height and never shrinks, so the input is always visible.
-  const listRows = Math.max(4, bodyH - 3 - 1 - 1);
+  const healthRows = section === "search" && mirrors.length ? 1 : 0;
+  const listRows = Math.max(4, bodyH - 3 - 1 - 1 - healthRows);
   const contentWidth = Math.max(40, cols - RAIL_WIDTH - 2);
   const ruleWidth = Math.max(10, cols - 2);
   void tick;
@@ -188,6 +190,7 @@ export function App({
       appendResults: () => {},
       searching,
       setSearching: () => {},
+      mirrors,
       selectedIndex,
       setSelectedIndex,
       editingQuery,
@@ -212,6 +215,7 @@ export function App({
     submitQuery,
     results,
     searching,
+    mirrors,
     selectedIndex,
     editingQuery,
     section,
@@ -372,6 +376,9 @@ export function App({
                     Some links fail — grab a few variants, then{" "}
                     <Text color={COLOR.accent}>Tab</Text> to Downloads.
                   </Text>
+                  {mirrors.length ? (
+                    <MirrorHealth mirrors={mirrors} width={contentWidth} />
+                  ) : null}
                 </Box>
                 <Results />
               </>

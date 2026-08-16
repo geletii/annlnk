@@ -11,13 +11,14 @@ import { Footer } from "../src/ui/components/Footer.js";
 import { Sidebar, RAIL_WIDTH } from "../src/ui/components/Sidebar.js";
 import { SearchBox } from "../src/ui/components/SearchBox.js";
 import { Results } from "../src/ui/components/Results.js";
+import { MirrorHealth } from "../src/ui/components/MirrorHealth.js";
 import { Downloads } from "../src/ui/components/Downloads.js";
 import { Splash } from "../src/ui/views/Splash.js";
 import { ansiToSvg, type AnsiToSvgOptions } from "./ansi-to-svg.js";
 import type { Config } from "../src/config/config.js";
 import type { DownloadQueue } from "../src/download/queue.js";
 import type { HistoryItem, QueueItem } from "../src/download/types.js";
-import type { BookResult } from "../src/sources/types.js";
+import type { BookResult, MirrorHealth as MirrorHealthItem } from "../src/sources/types.js";
 
 const COLS = 80;
 const CONTENT_WIDTH = Math.max(40, COLS - RAIL_WIDTH - 2);
@@ -142,6 +143,7 @@ function makeStore(
     appendResults: noop,
     searching: false,
     setSearching: noop,
+    mirrors: [] as MirrorHealthItem[],
     selectedIndex: 0,
     setSelectedIndex: noop,
     editingQuery: false,
@@ -199,6 +201,11 @@ save(
     editingQuery: false,
     searching: false,
     listRows: 8,
+    mirrors: [
+      { source: "anna", host: "annas-archive.pk", state: "down", error: "DDoS-Guard challenge" },
+      { source: "anna", host: "annas-archive.gd", state: "down", error: "DDoS-Guard challenge" },
+      { source: "libgen", host: "libgen.li", state: "up" },
+    ],
   }),
   <Box flexDirection="column" width={COLS} paddingX={1}>
     <Logo compact />
@@ -212,6 +219,12 @@ save(
           terminalCols={COLS}
           searching={false}
           focused={false}
+        />
+        <MirrorHealth
+          mirrors={[
+            { source: "anna", host: "annas-archive.pk", state: "down", error: "DDoS-Guard challenge" },
+            { source: "libgen", host: "libgen.li", state: "up" },
+          ]}
         />
         <Results />
       </Box>

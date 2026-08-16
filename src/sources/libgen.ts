@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
 import { fetchJson, fetchText, cleanText, parseSize } from "../util/format.js";
+import { emitMirror } from "./health.js";
 import type { BookResult, SearchOptions, SearchSource } from "./types.js";
 
 const UA =
@@ -29,7 +30,7 @@ function absoluteLibgenUrl(host: string, href: string): string {
   return `https://${h}${href.startsWith("/") ? href : `/${href}`}`;
 }
 
-function libgenMirrors(opts: SearchOptions): string[] {
+export function getLibgenMirrors(opts: SearchOptions = {}): string[] {
   const primary = (opts.libgenBaseUrl ?? "libgen.li").replace(/^https?:\/\//, "");
   const seen = new Set<string>();
   const out: string[] = [];
@@ -212,8 +213,10 @@ export async function searchLibgen(
   opts: SearchOptions = {},
 ): Promise<BookResult[]> {
   const limit = opts.limit ?? 25;
-  const hosts = libgenMirrors(opts);
+  const hosts = getLibgenMirrors(opts);
   if (!hosts.length) return [];
+
+  emitMirror(opts, { source: "libgen", host: "*", state: "checking" });
 
   return new Promise((resolve) => {
     let pending = hosts.length;
@@ -222,6 +225,7 @@ export async function searchLibgen(
     for (const host of hosts) {
       void searchLibgenHost(host, query, opts, limit)
         .then((results) => {
+          emitMirror(opts, { source: "libgen", host, state: "up" });
           if (settled) return;
           if (results.length > 0) {
             settled = true;
@@ -231,7 +235,9 @@ export async function searchLibgen(
           pending -= 1;
           if (pending === 0) resolve([]);
         })
-        .catch(() => {
+        .catch((err) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          emitMirror(opts, { source: "libgen", host, state: "down", error: msg });
           if (settled) return;
           pending -= 1;
           if (pending === 0) resolve([]);
@@ -324,6 +330,7 @@ async function searchLibgenHost(
   opts: SearchOptions,
   limit: number,
 ): Promise<BookResult[]> {
+  let htmlError: Error | undefined;
   try {
     const htmlUrl = `https://${host}/index.php?req=${encodeURIComponent(query)}&res=${limit}`;
     const html = await fetchText(htmlUrl, {
@@ -331,17 +338,25 @@ async function searchLibgenHost(
     });
     const parsed = applySearchFilters(parseLibgenSearchHtml(html, host), opts);
     if (parsed.length > 0) return parsed.slice(0, limit);
-  } catch {
-    // Fall through to the legacy json.php search used by older mirrors.
+    if (/Library Genesis|formlibgen/i.test(html)) return [];
+  } catch (err) {
+    htmlError = err instanceof Error ? err : new Error(String(err));
   }
 
-  const fields = "id,title,author,md5,extension,filesize,language,year";
-  const url = `https://${host}/json.php?fields=${fields}&search=${encodeURIComponent(query)}`;
-  const rows = await fetchJson<LibgenJsonRow[]>(url, {
-    signal: AbortSignal.timeout(LIBGEN_MIRROR_TIMEOUT_MS),
-  });
-  if (!Array.isArray(rows)) return [];
-  return applySearchFilters(mapLibgenJsonRows(rows, host), opts).slice(0, limit);
+  try {
+    const fields = "id,title,author,md5,extension,filesize,language,year";
+    const url = `https://${host}/json.php?fields=${fields}&search=${encodeURIComponent(query)}`;
+    const rows = await fetchJson<LibgenJsonRow[]>(url, {
+      signal: AbortSignal.timeout(LIBGEN_MIRROR_TIMEOUT_MS),
+    });
+    if (Array.isArray(rows)) {
+      return applySearchFilters(mapLibgenJsonRows(rows, host), opts).slice(0, limit);
+    }
+  } catch {
+    // json.php on current mirrors rejects full-text search
+  }
+
+  throw htmlError ?? new Error(`No search results from ${host}`);
 }
 
 export const libgenSource: SearchSource = {

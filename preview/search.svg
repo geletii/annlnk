@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="832" height="320" viewBox="0 0 832 320" style="max-width: 832px" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="832" height="342" viewBox="0 0 832 342" style="max-width: 832px" role="img">
   <rect width="100%" height="100%" rx="14" fill="#0a0810"/>
-  <rect x="0.5" y="0.5" width="831" height="319" rx="14" fill="none" stroke="#2d2b31" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="831" height="341" rx="14" fill="none" stroke="#2d2b31" stroke-width="1"/>
   <text x="416" y="23" text-anchor="middle" font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace' font-size="13" fill="#8a8a8a">annlnk</text>
   <g font-family='ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace' font-size="16" fill="#ddd8ea">
     <text x="41.6" y="84" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c79bd8" font-weight="600">annlnk</text>
@@ -155,19 +155,24 @@
     <rect x="775.3" y="156" width="1.4" height="22" fill="#c79bd8"/>
     <rect x="784.9" y="156" width="1.4" height="22" fill="#c79bd8"/>
     <rect x="794.5" y="156" width="1.4" height="22" fill="#c79bd8"/>
-    <text x="185.6" y="194" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c79bd8">›</text>
-    <text x="204.8" y="194" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7fc8c4">[AA]</text>
-    <text x="252.8" y="194" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c79bd8">Dune</text>
-    <text x="300.8" y="194" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">· Frank Herbert · EPUB 1.1MB</text>
-    <text x="204.8" y="216" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7fc8c4">[LG]</text>
-    <text x="252.8" y="216" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#ece4da">Dune</text>
-    <text x="300.8" y="216" textLength="259.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">· Frank Herbert · PDF 4.6MB</text>
-    <text x="204.8" y="238" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7fc8c4">[AA]</text>
-    <text x="252.8" y="238" textLength="153.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#ece4da">Children of Dune</text>
-    <text x="416" y="238" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">· Frank Herbert · EPUB 957KB</text>
-    <text x="204.8" y="260" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7fc8c4">[LG]</text>
-    <text x="252.8" y="260" textLength="115.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#ece4da">Dune Messiah</text>
-    <text x="377.6" y="260" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">· Frank Herbert · MOBI 742KB</text>
-    <text x="41.6" y="282" textLength="691.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">type to search · ↑↓ move · ↵ download · Tab downloads · ^c quit · ? help</text>
+    <text x="185.6" y="194" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">AA</text>
+    <text x="214.4" y="194" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#ee7d92">✗</text>
+    <text x="233.6" y="194" textLength="163.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">DDoS-Guard  ·  LG</text>
+    <text x="406.4" y="194" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#86d6a2">✓</text>
+    <text x="425.6" y="194" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">li</text>
+    <text x="185.6" y="216" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c79bd8">›</text>
+    <text x="204.8" y="216" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7fc8c4">[AA]</text>
+    <text x="252.8" y="216" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c79bd8">Dune</text>
+    <text x="300.8" y="216" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">· Frank Herbert · EPUB 1.1MB</text>
+    <text x="204.8" y="238" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7fc8c4">[LG]</text>
+    <text x="252.8" y="238" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#ece4da">Dune</text>
+    <text x="300.8" y="238" textLength="259.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">· Frank Herbert · PDF 4.6MB</text>
+    <text x="204.8" y="260" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7fc8c4">[AA]</text>
+    <text x="252.8" y="260" textLength="153.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#ece4da">Children of Dune</text>
+    <text x="416" y="260" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">· Frank Herbert · EPUB 957KB</text>
+    <text x="204.8" y="282" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7fc8c4">[LG]</text>
+    <text x="252.8" y="282" textLength="115.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#ece4da">Dune Messiah</text>
+    <text x="377.6" y="282" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">· Frank Herbert · MOBI 742KB</text>
+    <text x="41.6" y="304" textLength="691.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#7f7f7f">type to search · ↑↓ move · ↵ download · Tab downloads · ^c quit · ? help</text>
   </g>
 </svg>

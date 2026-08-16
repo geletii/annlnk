@@ -23,6 +23,7 @@ export function Results() {
     selectedIndex,
     editingQuery,
     searching,
+    mirrors,
     listRows,
     contentWidth,
     queue,
@@ -46,7 +47,15 @@ export function Results() {
   }
 
   if (!searching && results.length === 0) {
-    return <Text color={COLOR.muted}>No results. Try another query.</Text>;
+    const allDown =
+      mirrors.length > 0 &&
+      mirrors.filter((m) => m.host !== "*").every((m) => m.state === "down") &&
+      mirrors.some((m) => m.host !== "*");
+    return (
+      <Text color={COLOR.muted}>
+        {allDown ? "Sources are down. Try again in a bit." : "No results. Try another query."}
+      </Text>
+    );
   }
 
   const offset = listScrollOffset(selectedIndex, listRows, results.length);

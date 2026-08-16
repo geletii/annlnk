@@ -19,6 +19,15 @@ export interface SearchSource {
   search(query: string, opts?: SearchOptions): Promise<BookResult[]>;
 }
 
+export type MirrorState = "checking" | "up" | "down";
+
+export interface MirrorHealth {
+  source: SourceId;
+  host: string;
+  state: MirrorState;
+  error?: string;
+}
+
 export interface SearchOptions {
   limit?: number;
   format?: string;
@@ -26,11 +35,14 @@ export interface SearchOptions {
   annaBaseUrl?: string;
   annaMirrors?: string[];
   libgenBaseUrl?: string;
+  onEvent?: (event: SearchEvent) => void;
 }
 
 export interface SearchEvent {
-  type: "result" | "source_done" | "source_error";
+  type: "result" | "source_done" | "source_error" | "mirror";
   source?: SourceId;
   result?: BookResult;
   error?: string;
+  host?: string;
+  state?: MirrorState;
 }

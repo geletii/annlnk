@@ -26,11 +26,18 @@ export async function searchAll(
   _config?: Config,
 ): Promise<BookResult[]> {
   const collected: BookResult[] = [];
+  const sourceOpts: SearchOptions = {
+    ...opts,
+    onEvent: (event) => {
+      opts.onEvent?.(event);
+      onEvent?.(event);
+    },
+  };
 
   await Promise.allSettled(
     CORE_SOURCES.map(async (source) => {
       try {
-        const results = await source.search(query, opts);
+        const results = await source.search(query, sourceOpts);
         for (const result of results) {
           collected.push(result);
           onEvent?.({ type: "result", source: source.id, result });

@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Config } from "../config/config.js";
 import type { DownloadQueue } from "../download/queue.js";
-import type { BookResult } from "../sources/types.js";
+import type { BookResult, MirrorHealth } from "../sources/types.js";
 import type { Section } from "./keymap.js";
 
 export interface Store {
@@ -16,6 +16,7 @@ export interface Store {
   appendResults: (r: BookResult[]) => void;
   searching: boolean;
   setSearching: (v: boolean) => void;
+  mirrors: MirrorHealth[];
   selectedIndex: number;
   setSelectedIndex: (i: number) => void;
   editingQuery: boolean;

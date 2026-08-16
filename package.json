@@ -1,6 +1,6 @@
 {
   "name": "annlnk",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "A sleek, zero-setup book finder and downloader that lives right in your terminal.",
   "type": "module",
   "bin": {
