@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import { fetchJson, fetchText, cleanText } from "../util/format.js";
+import { fetchJson, fetchText, cleanText, parseSize } from "../util/format.js";
 import type { BookResult, SearchOptions, SearchSource } from "./types.js";
 
 const UA =
@@ -16,7 +16,7 @@ interface LibgenJsonRow {
   year?: string;
 }
 
-/** Fallback LibGen hosts — verified json.php + ads.php (avoid dead is/rs/st). */
+/** Fallback LibGen hosts — HTML search + ads.php (avoid dead is/rs/st). */
 export const LIBGEN_MIRRORS = ["libgen.la", "libgen.vg", "libgen.bz", "libgen.gl", "libgen.ee"];
 
 const LIBGEN_MIRROR_TIMEOUT_MS = 12_000;
@@ -240,20 +240,69 @@ export async function searchLibgen(
   });
 }
 
-async function searchLibgenHost(
-  host: string,
-  query: string,
-  opts: SearchOptions,
-  limit: number,
-): Promise<BookResult[]> {
-  const fields = "id,title,author,md5,extension,filesize,language,year";
-  const url = `https://${host}/json.php?fields=${fields}&search=${encodeURIComponent(query)}`;
-  const rows = await fetchJson<LibgenJsonRow[]>(url, {
-    signal: AbortSignal.timeout(LIBGEN_MIRROR_TIMEOUT_MS),
-  });
-  if (!Array.isArray(rows)) return [];
+function applySearchFilters(results: BookResult[], opts: SearchOptions): BookResult[] {
+  let out = results;
+  if (opts.format) {
+    const f = opts.format.toLowerCase();
+    out = out.filter((r) => r.format === f);
+  }
+  if (opts.lang) {
+    const l = opts.lang.toLowerCase();
+    out = out.filter((r) => !r.language || r.language.toLowerCase().includes(l));
+  }
+  return out;
+}
 
-  let results: BookResult[] = rows
+/**
+ * libgen.li-style result table from index.php?req=…
+ * Columns: title, author, publisher, year, language, pages, size, ext, mirrors.
+ */
+export function parseLibgenSearchHtml(html: string, host: string): BookResult[] {
+  const $ = cheerio.load(html);
+  const results: BookResult[] = [];
+  const seen = new Set<string>();
+
+  $("tr").each((_, tr) => {
+    const $tr = $(tr);
+    const adsHref = $tr.find('a[href*="ads.php?md5="]').first().attr("href") ?? "";
+    const md5Match = adsHref.match(/md5=([a-f0-9]{32})/i);
+    if (!md5Match) return;
+    const md5 = md5Match[1].toLowerCase();
+    if (seen.has(md5)) return;
+
+    const cells = $tr.find("td");
+    if (cells.length < 5) return;
+
+    const title = cleanText(
+      $tr.find('a[href*="edition.php"]').first().text() ||
+        $tr.find("td").first().find("b").first().text() ||
+        $tr.find("td").first().text(),
+    );
+    if (!title || title.length < 2) return;
+
+    const yearRaw = cleanText(cells.eq(3).text());
+    const year = parseInt(yearRaw, 10);
+
+    seen.add(md5);
+    results.push({
+      id: md5,
+      md5,
+      title,
+      author: cleanText(cells.eq(1).text()) || "Unknown",
+      format: (cleanText(cells.eq(7).text()) || "unknown").toLowerCase(),
+      sizeBytes: parseSize(cleanText(cells.eq(6).text())),
+      language: cleanText(cells.eq(4).text()) || undefined,
+      year: Number.isFinite(year) ? year : undefined,
+      sources: ["libgen"],
+      detailUrl: `https://${host}/ads.php?md5=${md5}`,
+    });
+  });
+
+  return results;
+}
+
+function mapLibgenJsonRows(rows: LibgenJsonRow[], host: string): BookResult[] {
+  return rows
     .filter((r) => r.md5 && r.title)
     .map((r) => ({
       id: r.md5!.toLowerCase(),
@@ -267,17 +316,32 @@ async function searchLibgenHost(
       sources: ["libgen" as const],
       detailUrl: `https://${host}/book/index.php?md5=${r.md5}`,
     }));
+}
 
-  if (opts.format) {
-    const f = opts.format.toLowerCase();
-    results = results.filter((r) => r.format === f);
-  }
-  if (opts.lang) {
-    const l = opts.lang.toLowerCase();
-    results = results.filter((r) => !r.language || r.language.toLowerCase().includes(l));
+async function searchLibgenHost(
+  host: string,
+  query: string,
+  opts: SearchOptions,
+  limit: number,
+): Promise<BookResult[]> {
+  try {
+    const htmlUrl = `https://${host}/index.php?req=${encodeURIComponent(query)}&res=${limit}`;
+    const html = await fetchText(htmlUrl, {
+      signal: AbortSignal.timeout(LIBGEN_MIRROR_TIMEOUT_MS),
+    });
+    const parsed = applySearchFilters(parseLibgenSearchHtml(html, host), opts);
+    if (parsed.length > 0) return parsed.slice(0, limit);
+  } catch {
+    // Fall through to the legacy json.php search used by older mirrors.
   }
 
-  return results.slice(0, limit);
+  const fields = "id,title,author,md5,extension,filesize,language,year";
+  const url = `https://${host}/json.php?fields=${fields}&search=${encodeURIComponent(query)}`;
+  const rows = await fetchJson<LibgenJsonRow[]>(url, {
+    signal: AbortSignal.timeout(LIBGEN_MIRROR_TIMEOUT_MS),
+  });
+  if (!Array.isArray(rows)) return [];
+  return applySearchFilters(mapLibgenJsonRows(rows, host), opts).slice(0, limit);
 }
 
 export const libgenSource: SearchSource = {

@@ -8,8 +8,14 @@ function annaUrl(host: string, path: string): string {
   return `https://${base}${path}`;
 }
 
-function parseAnnaResults(html: string, host: string): BookResult[] {
-  const $ = cheerio.load(html);
+/** AA hides below-the-fold cards in HTML comments until JS uncomments them. */
+function unwrapHtmlComments(html: string): string {
+  return html.replace(/<!--([\s\S]*?)-->/g, "$1");
+}
+
+export function parseAnnaResults(html: string, host: string): BookResult[] {
+  if (/<title>\s*DDoS-Guard\s*<\/title>/i.test(html)) return [];
+  const $ = cheerio.load(unwrapHtmlComments(html));
   const results: BookResult[] = [];
   const seen = new Set<string>();
 
@@ -99,6 +105,9 @@ export async function searchAnna(
     try {
       const url = annaUrl(mirror, `/search?q=${encodeURIComponent(query)}`);
       const html = await fetchText(url);
+      if (/<title>\s*DDoS-Guard\s*<\/title>/i.test(html)) {
+        throw new Error(`DDoS-Guard challenge on ${mirror}`);
+      }
       let results = parseAnnaResults(html, mirror);
       if (opts.format) {
         const f = opts.format.toLowerCase();
