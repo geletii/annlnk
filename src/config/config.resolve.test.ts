@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { annaDetailUrl, getResolveAnnaMirrors } from "../config/config.js";
 
 describe("getResolveAnnaMirrors", () => {
-  it("always includes hardcoded pk/gd/li even when config has bad mirrors", () => {
+  it("uses discovered mirrors before built-in fallbacks", () => {
     const hosts = getResolveAnnaMirrors({
       downloadDir: "",
       annaBaseUrl: "annas-archive.gl",
@@ -10,10 +10,9 @@ describe("getResolveAnnaMirrors", () => {
       annaMirrors: ["annas-archive.gl", "annas-archive.org"],
     });
     expect(hosts[0]).toBe("annas-archive.gl");
+    expect(hosts).toContain("annas-archive.org");
     expect(hosts).toContain("annas-archive.pk");
     expect(hosts).toContain("annas-archive.gd");
-    expect(hosts).toContain("annas-archive.li");
-    expect(hosts).not.toContain("annas-archive.org");
   });
 
   it("builds AA detail URL when book only has libgen detail", () => {

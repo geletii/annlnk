@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ANNA_MIRRORS,
+  parseLibgenMirrorsFromHtml,
+  parseMirrorRegistry,
   parseAnnaMirrorsFromHtml,
   rankAnnaMirrors,
 } from "./slum.js";
@@ -26,6 +28,28 @@ describe("parseAnnaMirrorsFromHtml", () => {
       "annas-archive.pk",
       "annas-archive.gd",
     ]);
+  });
+});
+
+describe("remote mirror registry", () => {
+  it("accepts only source-shaped hostnames", () => {
+    expect(
+      parseMirrorRegistry(
+        JSON.stringify({
+          anna: ["https://annas-archive.gd", "evil.example"],
+          libgen: ["libgen.li", "attacker.example"],
+        }),
+      ),
+    ).toEqual({
+      anna: ["annas-archive.gd"],
+      libgen: ["libgen.li"],
+    });
+  });
+
+  it("extracts LibGen hosts from monitor HTML", () => {
+    expect(
+      parseLibgenMirrorsFromHtml("libgen.li libgen.bz unrelated.example"),
+    ).toEqual(["libgen.li", "libgen.bz"]);
   });
 });
 

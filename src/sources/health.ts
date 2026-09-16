@@ -13,6 +13,7 @@ export function shortHost(host: string): string {
 export function errorBrief(error?: string): string {
   if (!error) return "down";
   if (/ddos-guard/i.test(error)) return "DDoS-Guard";
+  if (/bot protection/i.test(error)) return "protected";
   const http = error.match(/HTTP (\d+)/i);
   if (http) return `HTTP ${http[1]}`;
   if (/timeout|aborted/i.test(error)) return "timeout";

@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { DEFAULT_ANNA_MIRRORS } from "../mirrors/slum.js";
-import { fetchText, cleanText, parseSize } from "../util/format.js";
+import { fetchAnnaText } from "../mirrors/anna-fetch.js";
+import { cleanText, parseSize } from "../util/format.js";
 import { emitMirror } from "./health.js";
 import type { BookResult, SearchOptions, SearchSource } from "./types.js";
 
@@ -108,7 +109,7 @@ export async function searchAnna(
   for (const mirror of annaMirrors(opts)) {
     try {
       const url = annaUrl(mirror, `/search?q=${encodeURIComponent(query)}`);
-      const html = await fetchText(url);
+      const html = await fetchAnnaText(url);
       if (/<title>\s*DDoS-Guard\s*<\/title>/i.test(html)) {
         throw new Error(`DDoS-Guard challenge on ${mirror}`);
       }

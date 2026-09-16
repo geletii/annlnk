@@ -39,6 +39,7 @@ export function useConcurrentSearch(
       annaBaseUrl: config.annaBaseUrl,
       annaMirrors: config.annaMirrors,
       libgenBaseUrl: config.libgenBaseUrl,
+      libgenMirrors: config.libgenMirrors,
     };
 
     void searchAll(query, opts, (event: SearchEvent) => {

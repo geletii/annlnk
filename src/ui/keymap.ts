@@ -23,4 +23,5 @@ export const HELP_LINES = [
   "  ^c      Quit",
   "",
   "Optional: set ANNAS_SECRET_KEY for fast Anna's Archive downloads",
+  "Optional: set ANNAS_COOKIE if AA search hits DDoS-Guard",
 ];

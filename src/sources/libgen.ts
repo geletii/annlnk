@@ -1,5 +1,7 @@
 import * as cheerio from "cheerio";
-import { fetchJson, fetchText, cleanText, parseSize } from "../util/format.js";
+import { fetchProtectedText } from "../mirrors/anna-fetch.js";
+import { DEFAULT_LIBGEN_MIRRORS } from "../mirrors/slum.js";
+import { fetchJson, cleanText, parseSize } from "../util/format.js";
 import { emitMirror } from "./health.js";
 import type { BookResult, SearchOptions, SearchSource } from "./types.js";
 
@@ -17,8 +19,8 @@ interface LibgenJsonRow {
   year?: string;
 }
 
-/** Fallback LibGen hosts — HTML search + ads.php (avoid dead is/rs/st). */
-export const LIBGEN_MIRRORS = ["libgen.la", "libgen.vg", "libgen.bz", "libgen.gl", "libgen.ee"];
+/** Built-in fallback; runtime registry can update this without an npm release. */
+export const LIBGEN_MIRRORS = DEFAULT_LIBGEN_MIRRORS;
 
 const LIBGEN_MIRROR_TIMEOUT_MS = 12_000;
 const DEFAULT_FETCH_TIMEOUT_MS = 20_000;
@@ -34,7 +36,7 @@ export function getLibgenMirrors(opts: SearchOptions = {}): string[] {
   const primary = (opts.libgenBaseUrl ?? "libgen.li").replace(/^https?:\/\//, "");
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const host of [primary, ...LIBGEN_MIRRORS]) {
+  for (const host of [primary, ...(opts.libgenMirrors ?? []), ...LIBGEN_MIRRORS]) {
     const h = host.replace(/^https?:\/\//, "");
     if (!seen.has(h)) {
       seen.add(h);
@@ -145,7 +147,11 @@ export async function resolveLibgenDownload(
   const verifyTimeout = opts.verifyTimeoutMs ?? DEFAULT_VERIFY_TIMEOUT_MS;
 
   try {
-    const html = await fetchText(adsUrl, { signal: AbortSignal.timeout(fetchTimeout) });
+    const html = await fetchProtectedText(
+      adsUrl,
+      { signal: AbortSignal.timeout(fetchTimeout) },
+      "LIBGEN_COOKIE",
+    );
     const getUrl = parseLibgenGetUrl(html, h, md5);
     if (!getUrl) return null;
 
@@ -333,9 +339,11 @@ async function searchLibgenHost(
   let htmlError: Error | undefined;
   try {
     const htmlUrl = `https://${host}/index.php?req=${encodeURIComponent(query)}&res=${limit}`;
-    const html = await fetchText(htmlUrl, {
-      signal: AbortSignal.timeout(LIBGEN_MIRROR_TIMEOUT_MS),
-    });
+    const html = await fetchProtectedText(
+      htmlUrl,
+      { signal: AbortSignal.timeout(LIBGEN_MIRROR_TIMEOUT_MS) },
+      "LIBGEN_COOKIE",
+    );
     const parsed = applySearchFilters(parseLibgenSearchHtml(html, host), opts);
     if (parsed.length > 0) return parsed.slice(0, limit);
     if (/Library Genesis|formlibgen/i.test(html)) return [];

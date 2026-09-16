@@ -26,10 +26,14 @@ export function configPath(): string {
   return join(stateDir(), "config.json");
 }
 
-export function annaMirrorsCachePath(): string {
-  return join(stateDir(), "anna-mirrors.json");
+export function mirrorsCachePath(): string {
+  return join(stateDir(), "mirrors.json");
 }
 
 export function resolveCachePath(): string {
   return join(stateDir(), "resolve-cache.json");
+}
+
+export function sourceCookiesPath(): string {
+  return join(stateDir(), "source-cookies.json");
 }

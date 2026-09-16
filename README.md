@@ -60,6 +60,10 @@ Downloads use a fallback chain — no API key required for most books:
 
 If a source is down, the search carries on without it. In some regions (e.g. Singapore) LibGen mirrors may return HTTP 503 — use a VPN if downloads fail while search still works.
 
+Mirror addresses are refreshed at startup from the repository registry and
+[SLUM](https://open-slum.org/), then cached locally for six hours. This lets
+installed copies pick up domain changes without waiting for a new npm release.
+
 ## Optional: fast downloads
 
 Set your Anna's Archive secret key for faster downloads:
@@ -76,6 +80,10 @@ npx annlnk
 | `ANNLNK_DOWNLOAD_DIR` | Override download folder (default: `~/Downloads/books`) |
 | `ANNAS_SECRET_KEY` | Anna's Archive API key for fast downloads |
 | `ANNAS_BASE_URL` | Anna's Archive mirror (default: `annas-archive.pk`) |
+| `ANNAS_COOKIE` | Browser `Cookie` header for AA (passes DDoS-Guard after you open the site once) |
+| `LIBGEN_COOKIE` | Browser `Cookie` header for LibGen when a mirror enables Cloudflare |
+| `FLARESOLVERR_URL` | Optional local FlareSolverr, e.g. `http://127.0.0.1:8191` |
+| `ANNLNK_MIRROR_REGISTRY_URL` | Optional URL for a self-hosted mirror registry |
 
 ## CLI flags
 
@@ -112,7 +120,9 @@ npm run previews
 
 ## Privacy
 
-Your files stay on your disk. annlnk talks directly to Anna's Archive and LibGen — nothing routes through a central server. Search queries and download URLs go straight from your machine to those sources.
+Your files stay on your disk. Search queries and download URLs go directly to
+Anna's Archive and LibGen. At startup, annlnk fetches mirror hostnames (not
+queries or file data) from GitHub and SLUM.
 
 ## Disclaimer
 

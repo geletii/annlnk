@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Text, useApp, useInput, useStdout } from "ink";
 import { promises as fs } from "node:fs";
 import { loadConfig, saveConfig, type Config } from "../config/config.js";
-import { bootstrapAnnaMirrors } from "../mirrors/slum.js";
+import { bootstrapMirrorRegistry } from "../mirrors/slum.js";
 import { DownloadQueue } from "../download/queue.js";
 import { loadQueue } from "../download/persist.js";
 import { reconcileQueue } from "../download/reconcile.js";
@@ -87,8 +87,12 @@ export function App({
       if (preferredLang) cfg.preferredLang = preferredLang;
 
       setBootStatus("Discovering mirrors…");
-      const { mirrors } = await bootstrapAnnaMirrors(cfg.annaBaseUrl);
-      cfg.annaMirrors = mirrors;
+      const mirrors = await bootstrapMirrorRegistry(
+        cfg.annaBaseUrl,
+        cfg.libgenBaseUrl,
+      );
+      cfg.annaMirrors = mirrors.anna;
+      cfg.libgenMirrors = mirrors.libgen;
 
       const q = new DownloadQueue(cfg);
       await q.restoreHistory();

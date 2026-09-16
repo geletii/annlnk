@@ -1,7 +1,12 @@
 import type { BookResult } from "../sources/types.js";
 import type { Config } from "../config/config.js";
-import { annaDetailUrl, getAnnaMirrors, getResolveAnnaMirrors } from "../config/config.js";
-import { LIBGEN_MIRRORS, tryLibgenMirrorsParallel } from "../sources/libgen.js";
+import {
+  annaDetailUrl,
+  getAnnaMirrors,
+  getLibgenMirrors,
+  getResolveAnnaMirrors,
+} from "../config/config.js";
+import { tryLibgenMirrorsParallel } from "../sources/libgen.js";
 import {
   extractClassifiedLinks,
   fetchAaMd5Page,
@@ -39,7 +44,7 @@ const HEADLESS_RESOLVABLE_KINDS = new Set([
 ]);
 
 function libgenHostsForBook(config: Config, detailUrl?: string): string[] {
-  const hosts = [config.libgenBaseUrl ?? "libgen.li", ...LIBGEN_MIRRORS];
+  const hosts = getLibgenMirrors(config);
   const detailHost = detailUrl?.match(/^https?:\/\/([^/]+)/)?.[1];
   if (detailHost?.includes("libgen")) hosts.unshift(detailHost);
 

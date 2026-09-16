@@ -1,16 +1,26 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { annaMirrorsCachePath } from "../config/paths.js";
+import { mirrorsCachePath } from "../config/paths.js";
 import { fetchJson } from "../util/format.js";
 
 export const DEFAULT_ANNA_MIRRORS = [
   "annas-archive.pk",
   "annas-archive.gd",
   "annas-archive.gl",
-  "annas-archive.li",
 ];
 
-const MIRROR_HOST_RE = /annas-archive\.[a-z0-9.-]+/gi;
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+export const DEFAULT_LIBGEN_MIRRORS = [
+  "libgen.li",
+  "libgen.bz",
+  "libgen.vg",
+  "libgen.gl",
+  "libgen.la",
+];
+
+const DEFAULT_REGISTRY_URL =
+  "https://raw.githubusercontent.com/geletii/annlnk/main/mirrors.json";
+const ANNA_HOST_RE = /\bannas-archive\.[a-z]{2,24}\b/gi;
+const LIBGEN_HOST_RE = /\blibgen\.[a-z]{2,24}\b/gi;
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const PROBE_TIMEOUT_MS = 5_000;
 const MAX_PROBE_HOSTS = 6;
 
@@ -22,7 +32,13 @@ export interface SlumMirror {
 
 interface MirrorCache {
   ts: number;
-  mirrors: string[];
+  anna: string[];
+  libgen: string[];
+}
+
+export interface MirrorRegistry {
+  anna: string[];
+  libgen: string[];
 }
 
 function dedupeHosts(hosts: string[]): string[] {
@@ -38,42 +54,89 @@ function dedupeHosts(hosts: string[]): string[] {
 }
 
 export function parseAnnaMirrorsFromHtml(html: string): string[] {
+  return parseHosts(html, ANNA_HOST_RE);
+}
+
+export function parseLibgenMirrorsFromHtml(html: string): string[] {
+  return parseHosts(html, LIBGEN_HOST_RE);
+}
+
+function parseHosts(text: string, pattern: RegExp): string[] {
   const hosts: string[] = [];
   let m: RegExpExecArray | null;
-  MIRROR_HOST_RE.lastIndex = 0;
-  while ((m = MIRROR_HOST_RE.exec(html))) {
+  pattern.lastIndex = 0;
+  while ((m = pattern.exec(text))) {
     const h = m[0].toLowerCase();
     if (!hosts.includes(h)) hosts.push(h);
   }
   return hosts;
 }
 
-async function fetchMirrorsFromFaq(seed: string): Promise<string[]> {
-  const res = await fetch(`https://${seed}/faq`, {
-    signal: AbortSignal.timeout(10_000),
+export function parseMirrorRegistry(raw: string): MirrorRegistry {
+  const value = JSON.parse(raw) as { anna?: unknown; libgen?: unknown };
+  const exactHosts = (items: unknown, pattern: RegExp): string[] => {
+    if (!Array.isArray(items)) return [];
+    return dedupeHosts(
+      items
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.replace(/^https?:\/\//, "").replace(/\/$/, ""))
+        .filter((item) => {
+          pattern.lastIndex = 0;
+          return pattern.test(item) && pattern.lastIndex === item.length;
+        }),
+    );
+  };
+  const anna = exactHosts(value.anna, ANNA_HOST_RE);
+  const libgen = exactHosts(value.libgen, LIBGEN_HOST_RE);
+  if (!anna.length && !libgen.length) throw new Error("Empty mirror registry");
+  return { anna, libgen };
+}
+
+async function fetchText(url: string): Promise<string> {
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(8_000),
     headers: { "User-Agent": "annlnk/1.0" },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const html = await res.text();
-  return parseAnnaMirrorsFromHtml(html);
+  return res.text();
+}
+
+async function fetchRegistry(): Promise<MirrorRegistry> {
+  const url =
+    process.env.ANNLNK_MIRROR_REGISTRY_URL?.trim() || DEFAULT_REGISTRY_URL;
+  return parseMirrorRegistry(await fetchText(url));
+}
+
+async function discoverRemoteMirrors(): Promise<MirrorRegistry> {
+  const [registry, annaSlum, libgenSlum] = await Promise.allSettled([
+    fetchRegistry(),
+    fetchText("https://open-slum.org/annas.html"),
+    fetchText("https://open-slum.org/libgen.html"),
+  ]);
+
+  const configured =
+    registry.status === "fulfilled"
+      ? registry.value
+      : { anna: [] as string[], libgen: [] as string[] };
+  return {
+    anna: dedupeHosts([
+      ...configured.anna,
+      ...(annaSlum.status === "fulfilled"
+        ? parseAnnaMirrorsFromHtml(annaSlum.value)
+        : []),
+    ]),
+    libgen: dedupeHosts([
+      ...configured.libgen,
+      ...(libgenSlum.status === "fulfilled"
+        ? parseLibgenMirrorsFromHtml(libgenSlum.value)
+        : []),
+    ]),
+  };
 }
 
 export async function discoverAnnaMirrors(seed?: string): Promise<string[]> {
-  const seeds = dedupeHosts([
-    seed ?? "",
-    ...DEFAULT_ANNA_MIRRORS,
-  ]);
-
-  for (const host of seeds) {
-    try {
-      const found = await fetchMirrorsFromFaq(host);
-      if (found.length) return found;
-    } catch {
-      // try next seed
-    }
-  }
-
-  return [...DEFAULT_ANNA_MIRRORS];
+  const remote = await discoverRemoteMirrors();
+  return dedupeHosts([seed ?? "", ...remote.anna, ...DEFAULT_ANNA_MIRRORS]);
 }
 
 export async function rankAnnaMirrors(candidates: string[]): Promise<string[]> {
@@ -116,17 +179,18 @@ export async function pickBestMirror(candidates: string[]): Promise<string> {
 
 async function loadMirrorCache(): Promise<MirrorCache | null> {
   try {
-    const raw = await readFile(annaMirrorsCachePath(), "utf8");
-    return JSON.parse(raw) as MirrorCache;
+    const raw = await readFile(mirrorsCachePath(), "utf8");
+    const cache = JSON.parse(raw) as MirrorCache;
+    return Array.isArray(cache.anna) && Array.isArray(cache.libgen) ? cache : null;
   } catch {
     return null;
   }
 }
 
 async function saveMirrorCache(cache: MirrorCache): Promise<void> {
-  const dir = annaMirrorsCachePath().replace(/\/[^/]+$/, "");
+  const dir = mirrorsCachePath().replace(/\/[^/]+$/, "");
   await mkdir(dir, { recursive: true });
-  await writeFile(annaMirrorsCachePath(), JSON.stringify(cache, null, 2), "utf8");
+  await writeFile(mirrorsCachePath(), JSON.stringify(cache, null, 2), "utf8");
 }
 
 export interface AnnaMirrorBootstrap {
@@ -139,30 +203,68 @@ export async function bootstrapAnnaMirrors(
   seed?: string,
   opts?: { skipCache?: boolean },
 ): Promise<AnnaMirrorBootstrap> {
+  const registry = await bootstrapMirrorRegistry(seed, undefined, opts);
+  return {
+    mirrors: registry.anna,
+    primary: registry.anna[0] ?? DEFAULT_ANNA_MIRRORS[0],
+    fromCache: registry.fromCache,
+  };
+}
+
+export interface MirrorRegistryBootstrap extends MirrorRegistry {
+  fromCache: boolean;
+}
+
+export async function bootstrapMirrorRegistry(
+  annaSeed?: string,
+  libgenSeed?: string,
+  opts?: { skipCache?: boolean },
+): Promise<MirrorRegistryBootstrap> {
   if (!opts?.skipCache) {
     const cached = await loadMirrorCache();
-    if (cached && Date.now() - cached.ts < CACHE_TTL_MS && cached.mirrors.length) {
+    if (
+      cached &&
+      Date.now() - cached.ts < CACHE_TTL_MS &&
+      cached.anna.length &&
+      cached.libgen.length
+    ) {
       return {
-        mirrors: cached.mirrors,
-        primary: cached.mirrors[0],
+        anna: cached.anna,
+        libgen: cached.libgen,
         fromCache: true,
       };
     }
   }
 
-  const discovered = await discoverAnnaMirrors(seed);
-  const candidates = dedupeHosts([
-    seed ?? "",
-    ...discovered,
+  const stale = await loadMirrorCache();
+  let remote: MirrorRegistry;
+  try {
+    remote = await discoverRemoteMirrors();
+  } catch {
+    remote = { anna: [], libgen: [] };
+  }
+  const annaCandidates = dedupeHosts([
+    annaSeed ?? "",
+    ...remote.anna,
+    ...(stale?.anna ?? []),
     ...DEFAULT_ANNA_MIRRORS,
   ]);
-  const mirrors = await rankAnnaMirrors(candidates);
+  const libgenCandidates = dedupeHosts([
+    libgenSeed ?? "",
+    ...remote.libgen,
+    ...(stale?.libgen ?? []),
+    ...DEFAULT_LIBGEN_MIRRORS,
+  ]);
+  const [anna, libgen] = await Promise.all([
+    rankAnnaMirrors(annaCandidates),
+    rankAnnaMirrors(libgenCandidates),
+  ]);
 
-  await saveMirrorCache({ ts: Date.now(), mirrors });
+  await saveMirrorCache({ ts: Date.now(), anna, libgen });
 
   return {
-    mirrors,
-    primary: mirrors[0] ?? DEFAULT_ANNA_MIRRORS[0],
+    anna,
+    libgen,
     fromCache: false,
   };
 }

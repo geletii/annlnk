@@ -35,6 +35,7 @@ export interface SearchOptions {
   annaBaseUrl?: string;
   annaMirrors?: string[];
   libgenBaseUrl?: string;
+  libgenMirrors?: string[];
   onEvent?: (event: SearchEvent) => void;
 }
 
